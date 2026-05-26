@@ -1,0 +1,97 @@
+/* ── Dashboard Tab Styles ── */
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.dash-card {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.dash-card h3 {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 12px;
+}
+
+.bar-row   { margin-bottom: 10px; }
+.bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+.bar-bg    { background: #e2e8f0; border-radius: 4px; height: 8px; }
+.bar-fill  { height: 8px; border-radius: 4px; }
+
+.dash-total {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.type-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.region-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+/* ── Trend Indicators ── */
+.trend-up   { color: #dc2626; font-size: 11px; font-weight: 700; }
+.trend-down { color: #16a34a; font-size: 11px; font-weight: 700; }
+
+/* ── Monthly Bills ── */
+.bill-month-card {
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.bill-month-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  background: #f8fafc;
+  cursor: pointer;
+  user-select: none;
+}
+
+.bill-month-header:hover { background: #eff6ff; }
+
+.bill-month-title { font-weight: 700; font-size: 13px; color: #1e293b; }
+.bill-month-total { font-weight: 800; font-size: 13px; color: #0369a1; }
+
+.bill-month-body      { padding: 14px; display: none; }
+.bill-month-body.open { display: block; }
+
+/* ── Account Filter Tabs ── */
+.acct-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+
+.acct-tab {
+  padding: 7px 18px;
+  border-radius: 20px;
+  border: 2px solid #e2e8f0;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #64748b;
+  transition: all 0.15s;
+}

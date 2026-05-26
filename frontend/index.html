@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IHA Cloud — AWS Infrastructure Dashboard</title>
+
+<!-- Base styles (preserved, do not remove) -->
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="stylesheet" href="css/dashboard.css"/>
+
+<!-- AWS Console redesign (load after to override) -->
+<link rel="stylesheet" href="css/layout.css"/>
+<link rel="stylesheet" href="css/header.css"/>
+<link rel="stylesheet" href="css/sidebar.css"/>
+<link rel="stylesheet" href="css/table.css"/>
+<link rel="stylesheet" href="css/components.css"/>
+<link rel="stylesheet" href="css/ux.css"/>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+<!-- Skip link (accessibility) -->
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<!-- Top loading progress bar -->
+<div id="top-progress-bar"></div>
+
+<!-- ════════ LOADING SCREEN ════════ -->
+<div id="loading-screen">
+  <div class="spin"></div>
+  <div style="font-size:15px;font-weight:700;margin-top:12px;">IHA Cloud Dashboard</div>
+  <div id="load-msg" style="font-size:12px;color:#93c5fd;margin-top:6px;">Fetching latest data...</div>
+</div>
+
+<!-- ════════ DELETE MODAL ════════ -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal-box" style="width:400px;">
+    <h3>🗑️ Move to Deleted Bin?</h3>
+    <p id="deleteModalMsg" style="font-size:13px;color:#475569;margin-bottom:6px;"></p>
+    <p style="font-size:12px;color:#c0392b;background:#fdf3f1;padding:8px 10px;border-radius:4px;margin-bottom:16px;">⚠️ Server will move to Deleted Bin — restore or permanently delete from there.</p>
+    <div class="modal-actions">
+      <button class="btn btn-gray" id="modalCancel">Cancel</button>
+      <button class="btn btn-red" id="modalConfirm">🗑️ Move to Deleted Bin</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ ADD BILL MODAL ════════ -->
+<div class="modal-overlay" id="addBillModal">
+  <div class="modal-box">
+    <h3 id="billModalTitle">📋 Add Monthly Bill</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;margin-top:10px;">
+      <div class="form-group"><label>Account</label>
+        <select id="bm-account">
+          <option value="IHA">IHA</option>
+          <option value="India">India</option>
+          <option value="USA">USA</option>
+          <option value="Woofly">Woofly</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Month</label>
+        <select id="bm-month">
+          <option>January</option><option>February</option><option>March</option>
+          <option>April</option><option>May</option><option>June</option>
+          <option>July</option><option>August</option><option>September</option>
+          <option>October</option><option>November</option><option>December</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Year</label>
+        <input type="number" id="bm-year" value="2026" min="2020" max="2099">
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:26px 1fr 100px 100px 28px;gap:6px;padding:4px 0;margin-bottom:4px;">
+      <span></span>
+      <span style="font-size:11px;font-weight:700;color:#687078;text-transform:uppercase;letter-spacing:0.04em;">Service Name</span>
+      <span style="font-size:11px;font-weight:700;color:#687078;text-align:right;text-transform:uppercase;letter-spacing:0.04em;">Cost (USD)</span>
+      <span style="font-size:11px;font-weight:700;color:#687078;text-align:right;text-transform:uppercase;letter-spacing:0.04em;">vs Last Month</span>
+      <span></span>
+    </div>
+    <div id="bm-services-list" style="margin-bottom:10px;max-height:320px;overflow-y:auto;"></div>
+    <button class="btn btn-teal" id="bmAddRow" style="margin-bottom:12px;">➕ Add Row</button>
+    <div class="modal-actions">
+      <button class="btn btn-gray" id="bmCancel">Cancel</button>
+      <button class="btn btn-indigo" id="bmSave">✅ Save Bill</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ HIDDEN LEGACY HEADER (IDs used by app.js) ════════ -->
+<div class="header" style="display:none !important;" aria-hidden="true">
+  <div>
+    <p id="server-count-p"></p>
+    <p><strong id="today-date"></strong></p>
+  </div>
+  <div>
+    <button class="btn btn-gray"   id="btnAdminLogin">🔓 Logout</button>
+    <button class="btn btn-orange" id="btnDownload">⬇️ Download Excel</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     APP LAYOUT
+════════════════════════════════════════════════════════════════ -->
+<div class="app-layout">
+
+  <!-- ───────────────── SIDEBAR ───────────────── -->
+  <aside class="sidebar" id="appSidebar">
+
+    <!-- Brand -->
+    <div class="sidebar-logo">
+      <img src="assets/images/logo.png" alt="IHA Cloud"/>
+      <div class="sidebar-logo-text">
+        <span>IHA Cloud</span>
+        <span>Infrastructure Console</span>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="sidebar-nav">
+
+      <div class="nav-section-title">Overview</div>
+      <div class="nav-item active" data-tab="dashboard">
+        <span class="nav-icon">⊞</span>
+        <span class="nav-label">Dashboard</span>
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <div class="nav-section-title">Accounts</div>
+      <div class="nav-item" data-tab="all">
+        <span class="nav-icon">◈</span>
+        <span class="nav-label">All Accounts</span>
+        <span class="nav-badge" style="display:none;"></span>
+      </div>
+      <div class="nav-item sub" data-tab="iha">
+        <span class="nav-icon">▸</span>
+        <span class="nav-label">IHA</span>
+        <span class="nav-badge" style="display:none;"></span>
+      </div>
+      <div class="nav-item sub" data-tab="india">
+        <span class="nav-icon">▸</span>
+        <span class="nav-label">India</span>
+        <span class="nav-badge" style="display:none;"></span>
+      </div>
+      <div class="nav-item sub" data-tab="usa">
+        <span class="nav-icon">▸</span>
+        <span class="nav-label">USA</span>
+        <span class="nav-badge" style="display:none;"></span>
+      </div>
+      <div class="nav-item sub" data-tab="woofly">
+        <span class="nav-icon">▸</span>
+        <span class="nav-label">Woofly</span>
+        <span class="nav-badge" style="display:none;"></span>
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <div class="nav-section-title">Billing</div>
+      <div class="nav-item" data-tab="monthly">
+        <span class="nav-icon">◧</span>
+        <span class="nav-label">Monthly Bills</span>
+      </div>
+      <div class="nav-item" data-tab="costopt">
+        <span class="nav-icon">⚡</span>
+        <span class="nav-label">Cost &amp; Billing</span>
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <div class="nav-section-title">Monitoring</div>
+      <div class="nav-item" data-tab="monitoring">
+        <span class="nav-icon">🔔</span>
+        <span class="nav-label">Monitoring & Alerts</span>
+        <span class="nav-badge" id="mon-alarm-badge" style="display:none;background:#dc2626;"></span>
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <div class="nav-section-title">Management</div>
+      <div class="nav-item" data-tab="schedules">
+        <span class="nav-icon">🕐</span>
+        <span class="nav-label">Schedules</span>
+      </div>
+      <div class="nav-item" data-tab="deleted">
+        <span class="nav-icon">⊘</span>
+        <span class="nav-label">Deleted Bin</span>
+        <span class="nav-badge" style="display:none;"></span>
+      </div>
+
+    </nav>
+
+    <!-- Sidebar footer: Settings + Collapse -->
+    <div class="sidebar-footer" style="display:flex;flex-direction:column;gap:4px;">
+      <button class="sidebar-toggle-btn" id="btnSettings" title="Settings" style="justify-content:flex-start;gap:10px;">
+        <span>⚙</span>
+        <span class="toggle-label">Settings</span>
+      </button>
+      <button class="sidebar-toggle-btn" id="sidebarToggleBtn" title="Collapse sidebar">
+        <span>◀</span>
+        <span class="toggle-label">Collapse sidebar</span>
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- Mobile overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- ───────────────── MAIN WRAPPER ───────────────── -->
+  <div class="main-wrapper">
+
+    <!-- ── AWS-style Topbar ── -->
+    <header class="aws-topbar">
+
+      <!-- Mobile hamburger -->
+      <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">☰</button>
+
+      <!-- Global search -->
+      <div class="aws-search-wrap" id="searchWrap">
+        <span class="aws-search-icon">⌕</span>
+        <input type="text" class="aws-search-input" id="globalSearch" placeholder="Search servers, IPs, accounts, regions…" autocomplete="new-password" name="search_field_x" readonly onfocus="this.removeAttribute('readonly')"/>
+      </div>
+
+      <!-- Breadcrumb / page context -->
+      <div class="aws-breadcrumb">
+        <span>IHA Cloud</span>
+        <span class="sep">›</span>
+        <strong id="topbar-page-title">Dashboard</strong>
+      </div>
+
+      <!-- Right cluster -->
+      <div class="aws-topbar-right">
+
+        <!-- Server count (compact) -->
+        <div style="cursor:default;font-size:11px;color:rgba(255,255,255,0.55);white-space:nowrap;padding:0 6px;" id="server-count-p-top"></div>
+
+        <div class="aws-topbar-divider"></div>
+        <!-- hidden date ref -->
+        <span id="today-date-top" style="display:none;"></span>
+
+        <!-- Alerts -->
+        <button class="aws-tb-btn" id="btnAlerts" title="Alerts" onclick="document.getElementById('alertPanel').classList.toggle('open')">
+          <span class="tb-icon">🔔</span>
+          <span class="tb-label">Alerts</span>
+          <span class="alert-dot" id="alertDot"></span>
+        </button>
+
+        <div class="aws-topbar-divider"></div>
+
+        <!-- Sync Now (backend mode only) -->
+        <span id="sync-status-msg" class="sync-msg" style="display:none;"></span>
+        <button class="aws-tb-btn" id="btnSyncNow" title="Sync AWS data" style="display:none;">
+          <span class="tb-icon">⟳</span>
+          <span class="tb-label">Sync Now</span>
+        </button>
+        <span id="synced-at" style="display:none;"></span>
+
+        <!-- Download / Export -->
+        <button class="aws-tb-btn orange-btn" id="btnDownload-top" title="Download Excel" aria-label="Export data">
+          <span class="tb-icon">↓</span>
+          <span class="tb-label">Export</span>
+        </button>
+
+        <div class="aws-topbar-divider"></div>
+
+        <!-- Dark mode toggle -->
+        <button class="aws-tb-btn" id="btnThemeToggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+          <span class="tb-icon">🌙</span>
+          <span class="tb-label">Dark</span>
+        </button>
+
+        <!-- Notifications -->
+        <button class="aws-tb-btn" id="btnNotifications" title="Notifications" aria-label="Notifications">
+          <span class="tb-icon">🔔</span>
+          <span class="tb-label">Notifs</span>
+          <span class="notif-count-badge" id="notifCountBadge"></span>
+        </button>
+
+        <div class="aws-topbar-divider"></div>
+
+        <!-- User / Logout -->
+        <button class="aws-tb-btn" id="btnAdminLogin-top" title="Logout" aria-label="Logout">
+          <span class="tb-icon">⏻</span>
+          <span class="tb-label">Logout</span>
+        </button>
+
+      </div>
+    </header>
+
+    <!-- ── Quick filter chips (visible on server tabs) ── -->
+    <div id="quick-filter-strip" role="toolbar" aria-label="Quick filters">
+      <span class="qf-label">Filter:</span>
+      <div class="qf-chip active"               data-filter="all"     tabindex="0" role="button" aria-pressed="true">All</div>
+      <div class="qf-chip qf-chip-running"      data-filter="running" tabindex="0" role="button" aria-pressed="false">● Running</div>
+      <div class="qf-chip qf-chip-stopped"      data-filter="stopped" tabindex="0" role="button" aria-pressed="false">● Stopped</div>
+      <div class="qf-chip qf-chip-warning"      data-filter="warning" tabindex="0" role="button" aria-pressed="false">⚠ Warning</div>
+      <div class="qf-chip"                      data-filter="iha"     tabindex="0" role="button">🟣 IHA</div>
+      <div class="qf-chip"                      data-filter="india"   tabindex="0" role="button">🟡 India</div>
+      <div class="qf-chip"                      data-filter="usa"     tabindex="0" role="button">🔵 USA</div>
+      <div class="qf-chip"                      data-filter="woofly"  tabindex="0" role="button">🟢 Woofly</div>
+      <div class="qf-strip-tools">
+        <!-- Column customizer -->
+        <div style="position:relative;">
+          <button id="btnColCustomizer" class="btn btn-gray" style="font-size:11px;padding:3px 10px;height:26px;" title="Customize columns" aria-label="Customize columns">⊞ Columns</button>
+          <div id="colCustomizer" role="menu" aria-label="Column visibility">
+            <div class="col-cust-header">Visible Columns</div>
+            <div id="colCustomizerList"></div>
+          </div>
+        </div>
+        <!-- Table density -->
+        <div style="position:relative;">
+          <button id="btnDensityToggle" class="btn btn-gray" style="font-size:11px;padding:3px 10px;height:26px;" title="Table density" aria-label="Table density">⊟ Density</button>
+          <div id="densityWrap" role="menu">
+            <button class="density-btn" data-density="compact">Compact</button>
+            <button class="density-btn" data-density="default">Default</button>
+            <button class="density-btn" data-density="comfortable">Comfortable</button>
+          </div>
+        </div>
+        <!-- Advanced filter panel toggle -->
+        <button id="btnFilterPanel" class="btn btn-gray" style="font-size:11px;padding:3px 10px;height:26px;" title="Advanced filters" aria-label="Advanced filters" aria-expanded="false">
+          ⚙ Filters <span class="filter-count-badge" style="display:none;"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Collapsible advanced filter panel ── -->
+    <div id="filterPanel" role="region" aria-label="Advanced filters">
+      <div class="filter-panel-grid">
+        <div class="filter-panel-field">
+          <label for="fp-account">Account</label>
+          <select id="fp-account">
+            <option value="">All Accounts</option>
+            <option>IHA</option><option>India</option><option>USA</option><option>Woofly</option>
+          </select>
+        </div>
+        <div class="filter-panel-field">
+          <label for="fp-region">Region</label>
+          <select id="fp-region">
+            <option value="">All Regions</option>
+            <option>ap-south-1</option><option>us-east-1</option><option>us-west-2</option>
+            <option>ap-northeast-2</option><option>eu-west-1</option>
+            <option>ap-southeast-1</option><option>ap-southeast-2</option><option>us-east-2</option>
+          </select>
+        </div>
+        <div class="filter-panel-field">
+          <label for="fp-status">Status</label>
+          <select id="fp-status">
+            <option value="">All Status</option>
+            <option value="running">Running</option>
+            <option value="stopped">Stopped</option>
+            <option value="pending">Pending</option>
+            <option value="terminated">Terminated</option>
+          </select>
+        </div>
+        <div class="filter-panel-field">
+          <label for="fp-itype">Instance Type</label>
+          <input type="text" id="fp-itype" placeholder="e.g. t3.large" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')">
+        </div>
+        <div class="filter-panel-field">
+          <label for="fp-tags">Tags (key=value)</label>
+          <input type="text" id="fp-tags" placeholder="e.g. env=production" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')">
+        </div>
+      </div>
+      <div class="filter-panel-footer">
+        <button id="btnClearFilters" class="btn btn-gray" style="font-size:12px;padding:5px 12px;">✕ Clear All</button>
+        <div id="activeFilterChips" class="filter-chips-active"></div>
+      </div>
+    </div>
+
+    <!-- ── Page sub-header (title + meta) ── -->
+    <div class="aws-page-header">
+      <h2 class="aws-page-title" id="page-section-title">
+        <span id="page-icon-title">⊞</span>
+        <span id="page-label-title">Dashboard</span>
+      </h2>
+      <div class="aws-page-meta">
+        <span class="meta-item">
+          <span>Servers: </span>
+          <strong id="server-count-meta"></strong>
+        </span>
+        <span class="meta-item">
+          <span>Updated: </span>
+          <strong id="today-date-meta"></strong>
+        </span>
+      </div>
+    </div>
+
+
+    <!-- ── Main Content ── -->
+    <div class="main-content" id="main-content">
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="main-card">
+        <!-- #tabs kept for app.js compatibility (hidden via CSS) -->
+        <div class="tabs" id="tabs"></div>
+        <div class="tab-content" id="tab-content"></div>
+      </div>
+    </div>
+
+    <p class="footer-note">IHA Cloud — AWS Infrastructure Dashboard · IHA · India · USA · Woofly</p>
+
+  </div><!-- /.main-wrapper -->
+</div><!-- /.app-layout -->
+
+<!-- ════════ ALERT PANEL ════════ -->
+<div id="alertPanel" class="alert-panel">
+  <div class="alert-panel-header">
+    <span class="alert-panel-title">🔔 Alerts</span>
+    <button class="alert-panel-close" onclick="document.getElementById('alertPanel').classList.remove('open')">✕</button>
+  </div>
+  <div class="alert-panel-body" id="alertPanelBody">
+    <div class="alert-empty">No alerts at this time.</div>
+  </div>
+</div>
+<div class="alert-panel-overlay" id="alertOverlay" onclick="document.getElementById('alertPanel').classList.remove('open');this.classList.remove('active');"></div>
+
+<!-- ════════ SETTINGS PANEL ════════ -->
+<div id="settingsPanel" class="settings-panel">
+  <div class="settings-header">
+    <span class="settings-title">⚙ Settings</span>
+    <button class="settings-close" id="btnSettingsClose">✕</button>
+  </div>
+  <div class="settings-body">
+
+    <!-- ── AWS Accounts ── -->
+    <div class="settings-section">
+      <div class="settings-section-title" style="display:flex;align-items:center;justify-content:space-between;">
+        <span>🔗 AWS Accounts</span>
+        <button class="btn btn-teal" id="btnShowAddAccount" onclick="toggleAddAccountForm()" style="padding:4px 12px;font-size:12px;">+ Add Account</button>
+      </div>
+      <div class="settings-section-desc">Connected AWS accounts. Each account is synced daily for servers and billing.</div>
+
+      <!-- Add Account Form (hidden by default) -->
+      <div id="addAccountForm" style="display:none;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin:10px 0;">
+        <div style="font-weight:700;font-size:13px;color:#1e293b;margin-bottom:10px;">➕ Connect New AWS Account</div>
+
+        <!-- Label + Region -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Account Label *</label>
+            <input id="aa-label" class="settings-input" placeholder="e.g. IHA-Prod" style="width:100%;box-sizing:border-box;"/>
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Region *</label>
+            <select id="aa-region" class="settings-input" style="width:100%;box-sizing:border-box;">
+              <option value="ap-south-1">ap-south-1 (Mumbai)</option>
+              <option value="ap-southeast-1">ap-southeast-1 (Singapore)</option>
+              <option value="ap-southeast-2">ap-southeast-2 (Sydney)</option>
+              <option value="ap-northeast-1">ap-northeast-1 (Tokyo)</option>
+              <option value="us-east-1">us-east-1 (N. Virginia)</option>
+              <option value="us-east-2">us-east-2 (Ohio)</option>
+              <option value="us-west-1">us-west-1 (N. California)</option>
+              <option value="us-west-2">us-west-2 (Oregon)</option>
+              <option value="eu-west-1">eu-west-1 (Ireland)</option>
+              <option value="eu-central-1">eu-central-1 (Frankfurt)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Access Type toggle -->
+        <div style="margin-bottom:10px;">
+          <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:6px;">Access Type *</label>
+          <div style="display:flex;gap:0;border:1px solid #e2e8f0;border-radius:7px;overflow:hidden;">
+            <button id="aa-type-key" onclick="setAccessType('key')" style="flex:1;padding:7px;font-size:12px;font-weight:600;border:none;cursor:pointer;background:#0369a1;color:#fff;transition:background 0.15s;">🔑 Access Key</button>
+            <button id="aa-type-role" onclick="setAccessType('role')" style="flex:1;padding:7px;font-size:12px;font-weight:600;border:none;cursor:pointer;background:#f8fafc;color:#64748b;transition:background 0.15s;">🎭 IAM Role <span style="font-size:10px;background:#d1fae5;color:#065f46;padding:1px 5px;border-radius:8px;margin-left:2px;">Recommended</span></button>
+          </div>
+        </div>
+
+        <!-- Access Key fields -->
+        <div id="aa-key-fields">
+          <div style="margin-bottom:8px;">
+            <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Access Key ID *</label>
+            <input id="aa-access-key" class="settings-input" placeholder="AKIAIOSFODNN7EXAMPLE" style="width:100%;box-sizing:border-box;font-family:monospace;"/>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Secret Access Key *</label>
+            <input id="aa-secret-key" class="settings-input" type="password" placeholder="••••••••••••••••••••••••••••••••••••••••" style="width:100%;box-sizing:border-box;font-family:monospace;"/>
+          </div>
+        </div>
+
+        <!-- IAM Role fields -->
+        <div id="aa-role-fields" style="display:none;">
+          <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:8px 10px;margin-bottom:10px;font-size:11px;color:#065f46;">
+            💡 Your server must have permission to call <strong>sts:AssumeRole</strong> on this ARN. No secret keys are stored.
+          </div>
+          <div style="margin-bottom:8px;">
+            <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Role ARN *</label>
+            <input id="aa-role-arn" class="settings-input" placeholder="arn:aws:iam::123456789012:role/CostExplorerRole" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11px;"/>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">External ID <span style="font-weight:400;color:#94a3b8;">(optional)</span></label>
+            <input id="aa-external-id" class="settings-input" placeholder="your-external-id" style="width:100%;box-sizing:border-box;font-family:monospace;"/>
+          </div>
+        </div>
+
+        <div id="aa-error" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px 10px;font-size:12px;color:#dc2626;margin-bottom:8px;"></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-teal" id="btnConnectAccount" onclick="connectAccount()" style="flex:1;">🔌 Connect &amp; Verify</button>
+          <button class="btn btn-gray" onclick="toggleAddAccountForm()" style="padding:6px 14px;">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Accounts List -->
+      <div id="settingsAccountsList" style="margin-top:8px;">
+        <div style="font-size:12px;color:#94a3b8;text-align:center;padding:16px;">Loading accounts…</div>
+      </div>
+    </div>
+
+    <!-- ── Team / Users (owner only) ── -->
+    <div class="settings-section" id="settingsUsersSection" style="display:none;">
+      <div class="settings-section-title" style="display:flex;align-items:center;justify-content:space-between;">
+        <span>👥 Team Members</span>
+        <button class="btn btn-teal" onclick="toggleInviteForm()" style="padding:4px 12px;font-size:12px;">+ Invite</button>
+      </div>
+      <div class="settings-section-desc">Manage who can access this dashboard and their permissions.</div>
+
+      <!-- Role legend -->
+      <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;">
+        <span style="font-size:10px;background:#ede9fe;color:#7c3aed;padding:2px 8px;border-radius:10px;font-weight:700;">👑 owner — full access</span>
+        <span style="font-size:10px;background:#dbeafe;color:#0369a1;padding:2px 8px;border-radius:10px;font-weight:700;">🛡 admin — sync &amp; manage</span>
+        <span style="font-size:10px;background:#f1f5f9;color:#374151;padding:2px 8px;border-radius:10px;font-weight:700;">👁 member — read only</span>
+      </div>
+
+      <!-- Invite form -->
+      <div id="inviteUserForm" style="display:none;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin:8px 0;">
+        <div style="font-weight:700;font-size:13px;color:#1e293b;margin-bottom:10px;">📨 Invite Team Member</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Full Name *</label>
+            <input id="iu-name" class="settings-input" placeholder="John Doe" style="width:100%;box-sizing:border-box;"/>
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Role *</label>
+            <select id="iu-role" class="settings-input" style="width:100%;box-sizing:border-box;">
+              <option value="member">👁 Member (read only)</option>
+              <option value="admin">🛡 Admin (sync &amp; manage)</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom:8px;">
+          <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Email *</label>
+          <input id="iu-email" class="settings-input" type="email" placeholder="john@company.com" style="width:100%;box-sizing:border-box;"/>
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Password *</label>
+          <input id="iu-password" class="settings-input" type="password" placeholder="Min 6 characters" style="width:100%;box-sizing:border-box;"/>
+        </div>
+        <div id="iu-error" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px 10px;font-size:12px;color:#dc2626;margin-bottom:8px;"></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-teal" id="btnInviteUser" onclick="inviteUser()" style="flex:1;">➕ Create User</button>
+          <button class="btn btn-gray" onclick="toggleInviteForm()" style="padding:6px 14px;">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Users list -->
+      <div id="settingsUsersList" style="margin-top:8px;">
+        <div style="font-size:12px;color:#94a3b8;text-align:center;padding:16px;">Loading team…</div>
+      </div>
+    </div>
+
+    <!-- Account Display Names -->
+    <div class="settings-section">
+      <div class="settings-section-title">Account Display Names</div>
+      <div class="settings-section-desc">Rename how accounts appear in the sidebar and page titles.</div>
+      <div class="settings-fields">
+        <div class="settings-field">
+          <label class="settings-label">IHA</label>
+          <input class="settings-input" id="sn-iha" type="text" placeholder="IHA"/>
+        </div>
+        <div class="settings-field">
+          <label class="settings-label">India</label>
+          <input class="settings-input" id="sn-india" type="text" placeholder="India"/>
+        </div>
+        <div class="settings-field">
+          <label class="settings-label">USA</label>
+          <input class="settings-input" id="sn-usa" type="text" placeholder="USA"/>
+        </div>
+        <div class="settings-field">
+          <label class="settings-label">Woofly</label>
+          <input class="settings-input" id="sn-woofly" type="text" placeholder="Woofly"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard Title -->
+    <div class="settings-section">
+      <div class="settings-section-title">Dashboard Title</div>
+      <div class="settings-section-desc">Shown in the sidebar brand and browser tab.</div>
+      <div class="settings-fields">
+        <div class="settings-field">
+          <label class="settings-label">Brand Name</label>
+          <input class="settings-input" id="sn-brand" type="text" placeholder="IHA Cloud"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Theme -->
+    <div class="settings-section">
+      <div class="settings-section-title">Sidebar</div>
+      <div class="settings-fields">
+        <div class="settings-field">
+          <label class="settings-label">Collapse on load</label>
+          <label class="settings-toggle">
+            <input type="checkbox" id="sn-collapse"/>
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <div class="settings-footer">
+    <button class="btn btn-gray" id="btnSettingsReset">Reset Defaults</button>
+    <button class="btn btn-orange" id="btnSettingsSave">Save Changes</button>
+  </div>
+  <div style="padding:16px 20px;border-top:1px solid #e2e8f0;margin-top:4px;">
+    <button class="btn btn-red" id="btnSettingsLogout" style="width:100%;justify-content:center;">🔓 Logout</button>
+  </div>
+</div>
+<div class="settings-overlay" id="settingsOverlay"></div>
+
+<!-- ════════ BULK ACTION BAR ════════ -->
+<div id="bulkBar"></div>
+
+<!-- ════════ ACTION CONFIRM MODAL ════════ -->
+<div class="modal-overlay" id="actConfirmModal" style="display:none;">
+  <div class="modal-box" style="width:420px;">
+    <h3 id="actConfirmTitle" style="margin-bottom:8px;font-size:16px;color:#1e293b;"></h3>
+    <p id="actConfirmBody" style="font-size:13px;color:#475569;margin-bottom:20px;"></p>
+    <div class="modal-actions">
+      <button class="btn btn-gray"  onclick="window._actConfirmCancel()">Cancel</button>
+      <button class="btn btn-red"   onclick="window._actConfirmOk()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ BULK PROGRESS MODAL ════════ -->
+<div class="modal-overlay" id="bulkProgressModal" style="display:none;">
+  <div class="modal-box" style="width:420px;">
+    <h3 style="font-size:15px;font-weight:700;color:#1e293b;margin-bottom:14px;">⏳ Bulk Operation in Progress</h3>
+    <div id="bulkProgressLabel" style="font-size:13px;color:#475569;margin-bottom:10px;"></div>
+    <div style="height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden;margin-bottom:8px;">
+      <div id="bulkProgressBar" style="height:8px;background:#f97316;border-radius:4px;width:0%;transition:width .3s;"></div>
+    </div>
+    <div id="bulkProgressText" style="font-size:12px;color:#94a3b8;text-align:right;"></div>
+  </div>
+</div>
+
+<!-- ════════ TAG EDITOR MODAL ════════ -->
+<div class="modal-overlay" id="tagModal" style="display:none;">
+  <div class="modal-box" style="width:500px;max-height:80vh;overflow-y:auto;">
+    <h3 id="tagModalTitle" style="font-size:15px;font-weight:700;color:#1e293b;margin-bottom:12px;"></h3>
+    <div id="tagModalBody"></div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn btn-gray" onclick="window.closeTagModal()">Cancel</button>
+      <button class="btn btn-green" id="tagSaveBtn" onclick="window.saveTagModal()">💾 Save Tags</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ BULK TAG MODAL ════════ -->
+<div class="modal-overlay" id="bulkTagModal" style="display:none;">
+  <div class="modal-box" style="width:400px;">
+    <h3 style="font-size:15px;font-weight:700;color:#1e293b;margin-bottom:12px;">🏷 Add Tag to <span id="bulkTagCount"></span></h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+      <div><label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Tag Key *</label>
+        <input id="bulkTagKey" class="settings-input" placeholder="e.g. Environment" style="width:100%;box-sizing:border-box;"/></div>
+      <div><label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Tag Value</label>
+        <input id="bulkTagVal" class="settings-input" placeholder="e.g. Production" style="width:100%;box-sizing:border-box;"/></div>
+    </div>
+    <div id="bulkTagErr" style="color:#dc2626;font-size:12px;margin-bottom:8px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-gray" onclick="window.closeBulkTagModal()">Cancel</button>
+      <button class="btn btn-indigo" onclick="window.saveBulkTag()">Apply Tags</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ SCHEDULE MODAL ════════ -->
+<div class="modal-overlay" id="schedModal" style="display:none;">
+  <div class="modal-box" style="width:460px;">
+    <h3 style="font-size:15px;font-weight:700;color:#1e293b;margin-bottom:4px;">🕐 Schedule Action</h3>
+    <div id="schedInstance" style="font-size:12px;color:#64748b;margin-bottom:14px;"></div>
+    <div style="display:grid;gap:10px;">
+      <div><label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Schedule Name *</label>
+        <input id="schedName" class="settings-input" style="width:100%;box-sizing:border-box;"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Action</label>
+          <select id="schedAction" class="settings-input" style="width:100%;box-sizing:border-box;">
+            <option value="start">▶ Start</option>
+            <option value="stop">⏹ Stop</option>
+          </select></div>
+        <div><label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Frequency</label>
+          <select id="schedFreq" class="settings-input" onchange="window._toggleSchedFreqFields()" style="width:100%;box-sizing:border-box;">
+            <option value="daily">Daily</option>
+            <option value="weekdays">Weekdays (Mon–Fri)</option>
+            <option value="weekly">Weekly</option>
+            <option value="once">Once</option>
+            <option value="custom">Custom CRON</option>
+          </select></div>
+      </div>
+      <div id="schedTimeWrap" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Time (HH:MM)</label>
+          <input id="schedTime" type="time" class="settings-input" value="22:00" style="width:100%;box-sizing:border-box;"/></div>
+        <div><label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Timezone</label>
+          <select id="schedTz" class="settings-input" style="width:100%;box-sizing:border-box;">
+            <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+            <option value="UTC">UTC</option>
+            <option value="America/New_York">America/New_York (EST)</option>
+            <option value="America/Los_Angeles">America/Los_Angeles (PST)</option>
+            <option value="Europe/London">Europe/London (GMT)</option>
+            <option value="Asia/Singapore">Asia/Singapore (SGT)</option>
+          </select></div>
+      </div>
+      <div id="schedDayWrap" style="display:none;">
+        <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Day of Week</label>
+        <select id="schedDay" class="settings-input" style="width:100%;box-sizing:border-box;">
+          <option value="monday">Monday</option><option value="tuesday">Tuesday</option>
+          <option value="wednesday">Wednesday</option><option value="thursday">Thursday</option>
+          <option value="friday">Friday</option><option value="saturday">Saturday</option>
+          <option value="sunday">Sunday</option>
+        </select></div>
+      <div id="schedOnceWrap" style="display:none;">
+        <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">Date & Time</label>
+        <input id="schedOnceDate" type="datetime-local" class="settings-input" style="width:100%;box-sizing:border-box;"/></div>
+      <div id="schedCronWrap" style="display:none;">
+        <label style="font-size:11px;font-weight:600;color:#64748b;display:block;margin-bottom:3px;">CRON Expression</label>
+        <input id="schedCron" class="settings-input" placeholder="e.g. 0 22 * * 1-5" style="width:100%;box-sizing:border-box;"/></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="schedEnabled" checked style="width:14px;height:14px;cursor:pointer;"/>
+        <label for="schedEnabled" style="font-size:12px;color:#475569;cursor:pointer;">Enable immediately</label>
+      </div>
+    </div>
+    <div id="schedErr" style="color:#dc2626;font-size:12px;margin-top:8px;"></div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn btn-gray" onclick="window.closeScheduleModal()">Cancel</button>
+      <button class="btn btn-green" id="schedSaveBtn" onclick="window.saveScheduleModal()">✅ Save Schedule</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ EXPORT MODAL ════════ -->
+<div class="modal-overlay" id="exportModal" style="display:none;">
+  <div class="modal-box" style="width:480px;max-width:95vw;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+      <h3 style="margin:0;font-size:16px;">📥 Export Server Data</h3>
+      <button onclick="window.closeExportModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#94a3b8;line-height:1;">✕</button>
+    </div>
+
+    <!-- Account selection -->
+    <div style="margin-bottom:16px;">
+      <div style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Select Accounts</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <label class="exp-acct-cb" style="display:flex;align-items:center;gap:7px;padding:8px 14px;border:2px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;user-select:none;">
+          <input type="checkbox" id="exp-cb-iha"    value="IHA"    checked style="width:15px;height:15px;cursor:pointer;">
+          <span style="color:#5b21b6;">🟣 IHA</span>
+        </label>
+        <label class="exp-acct-cb" style="display:flex;align-items:center;gap:7px;padding:8px 14px;border:2px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;user-select:none;">
+          <input type="checkbox" id="exp-cb-india"  value="India"  checked style="width:15px;height:15px;cursor:pointer;">
+          <span style="color:#92400e;">🟡 India</span>
+        </label>
+        <label class="exp-acct-cb" style="display:flex;align-items:center;gap:7px;padding:8px 14px;border:2px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;user-select:none;">
+          <input type="checkbox" id="exp-cb-usa"    value="USA"    checked style="width:15px;height:15px;cursor:pointer;">
+          <span style="color:#1d4ed8;">🔵 USA</span>
+        </label>
+        <label class="exp-acct-cb" style="display:flex;align-items:center;gap:7px;padding:8px 14px;border:2px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;user-select:none;">
+          <input type="checkbox" id="exp-cb-woofly" value="Woofly" checked style="width:15px;height:15px;cursor:pointer;">
+          <span style="color:#065f46;">🟢 Woofly</span>
+        </label>
+      </div>
+      <label style="display:flex;align-items:center;gap:7px;margin-top:10px;font-size:13px;color:#475569;cursor:pointer;">
+        <input type="checkbox" id="exp-cb-deleted" style="width:15px;height:15px;cursor:pointer;">
+        Include Deleted Bin servers
+      </label>
+    </div>
+
+    <!-- Server type filter -->
+    <div style="margin-bottom:16px;">
+      <div style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Server Type</div>
+      <div style="display:flex;gap:8px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:7px 14px;border:2px solid #e2e8f0;border-radius:8px;">
+          <input type="radio" name="exp-type" value="all" checked style="cursor:pointer;"> All
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:7px 14px;border:2px solid #e2e8f0;border-radius:8px;">
+          <input type="radio" name="exp-type" value="EC2" style="cursor:pointer;"> EC2 Only
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding:7px 14px;border:2px solid #e2e8f0;border-radius:8px;">
+          <input type="radio" name="exp-type" value="Lightsail" style="cursor:pointer;"> Lightsail Only
+        </label>
+      </div>
+    </div>
+
+    <!-- Preview count -->
+    <div id="expPreviewCount" style="font-size:13px;color:#0369a1;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:9px 14px;margin-bottom:20px;">
+      ℹ️ Loading...
+    </div>
+
+    <!-- Action buttons -->
+    <div style="display:flex;gap:10px;">
+      <button onclick="window.exportExcel()" id="expExcelBtn"
+        style="flex:1;padding:11px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+        📊 Export Excel (.xlsx)
+      </button>
+      <button onclick="window.exportPDF()" id="expPdfBtn"
+        style="flex:1;padding:11px;background:#dc2626;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+        📄 Export PDF
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ NOTIFICATION DRAWER ════════ -->
+<div id="notifDrawer" role="complementary" aria-label="Notifications">
+  <div class="notif-drawer-header">
+    <span class="notif-drawer-title">🔔 Notifications</span>
+    <div class="notif-drawer-actions">
+      <button id="notifMarkAll" class="notif-mark-all" aria-label="Mark all as read">Mark all read</button>
+      <button id="notifClose"   class="notif-close-btn" aria-label="Close notifications">✕</button>
+    </div>
+  </div>
+  <div class="notif-tabs" role="tablist">
+    <button class="notif-tab-btn active" data-notif-tab="notifications" role="tab" aria-selected="true">Notifications</button>
+    <button class="notif-tab-btn"        data-notif-tab="activity"      role="tab" aria-selected="false">Activity Log</button>
+  </div>
+  <div class="notif-body">
+    <div id="notifListBody"    role="tabpanel"><div class="notif-empty">No notifications.</div></div>
+    <div id="activityLogBody"  role="tabpanel" style="display:none;"><div class="notif-empty">No activity recorded.</div></div>
+  </div>
+  <div style="padding:10px 16px;border-top:1px solid var(--aws-border);display:flex;gap:8px;flex-shrink:0;">
+    <button id="btnExportActivity" class="btn btn-gray" style="font-size:11px;padding:4px 10px;" aria-label="Export activity log as CSV">📥 Export CSV</button>
+    <button id="btnClearActivity"  class="btn btn-gray" style="font-size:11px;padding:4px 10px;" aria-label="Clear activity log">🗑 Clear Log</button>
+  </div>
+</div>
+<div id="notifOverlay"></div>
+
+<!-- ════════ KEYBOARD SHORTCUTS MODAL ════════ -->
+<div id="shortcutsModal" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="shortcuts-box">
+    <div class="shortcuts-box-header">
+      <h3>⌨ Keyboard Shortcuts</h3>
+      <button id="shortcutsClose" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--aws-text-muted);line-height:1;padding:2px 4px;" aria-label="Close shortcuts">✕</button>
+    </div>
+    <div class="shortcuts-section">
+      <div class="shortcuts-section-title">Navigation</div>
+      <div class="shortcut-row"><span class="shortcut-desc">Focus global search</span><span class="shortcut-keys"><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">K</kbd></span></div>
+      <div class="shortcut-row"><span class="shortcut-desc">Go to Dashboard</span><span class="shortcut-keys"><kbd class="kbd">G</kbd> then <kbd class="kbd">D</kbd></span></div>
+      <div class="shortcut-row"><span class="shortcut-desc">Go to Monitoring</span><span class="shortcut-keys"><kbd class="kbd">G</kbd> then <kbd class="kbd">M</kbd></span></div>
+      <div class="shortcut-row"><span class="shortcut-desc">Go to Monthly Bills</span><span class="shortcut-keys"><kbd class="kbd">G</kbd> then <kbd class="kbd">B</kbd></span></div>
+      <div class="shortcut-row"><span class="shortcut-desc">Go to Cost &amp; Billing</span><span class="shortcut-keys"><kbd class="kbd">G</kbd> then <kbd class="kbd">C</kbd></span></div>
+    </div>
+    <div class="shortcuts-section">
+      <div class="shortcuts-section-title">Actions</div>
+      <div class="shortcut-row"><span class="shortcut-desc">Export current view</span><span class="shortcut-keys"><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">E</kbd></span></div>
+      <div class="shortcut-row"><span class="shortcut-desc">Open command palette</span><span class="shortcut-keys"><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Shift</kbd>+<kbd class="kbd">P</kbd></span></div>
+      <div class="shortcut-row"><span class="shortcut-desc">Close modal / drawer</span><span class="shortcut-keys"><kbd class="kbd">Esc</kbd></span></div>
+    </div>
+    <div class="shortcuts-section">
+      <div class="shortcuts-section-title">Help</div>
+      <div class="shortcut-row"><span class="shortcut-desc">Show this reference</span><span class="shortcut-keys"><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">/</kbd></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ COMMAND PALETTE ════════ -->
+<div id="commandPalette" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="cp-box">
+    <div class="cp-search-wrap">
+      <span class="cp-search-icon">⌕</span>
+      <input type="text" class="cp-input" id="cpInput" placeholder="Search commands, navigate, actions…" autocomplete="off" aria-label="Command palette search"/>
+    </div>
+    <div class="cp-results" id="cpResults" role="listbox"></div>
+    <div class="cp-footer">
+      <span><kbd class="kbd">↑↓</kbd> Navigate</span>
+      <span><kbd class="kbd">↵</kbd> Execute</span>
+      <span><kbd class="kbd">Esc</kbd> Close</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ TOAST CONTAINER ════════ -->
+<div id="toastContainer" role="log" aria-live="polite" aria-label="Notifications"></div>
+
+<!-- ════════ SCRIPTS ════════ -->
+<!-- Search dropdown — lives on body to avoid stacking context clipping -->
+<div class="search-results-drop" id="searchDrop" style="position:fixed;z-index:9999;"></div>
+
+<script src="config/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/monitoring.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/export.js"></script>
+<script src="js/costopt.js"></script>
+<script src="js/search.js"></script>
+<script src="js/ux.js"></script>
+<script>
+  // Show Sync button only in backend mode
+  (function () {
+    if (CONFIG.USE_BACKEND) {
+      var btn = document.getElementById('btnSyncNow');
+      if (btn) btn.style.display = '';
+    }
+  })();
+
+</script>
+
+<script>
+/* ─────────────────────────────────────────────────────────────
+   Settings panel — account name customisation + preferences.
+───────────────────────────────────────────────────────────── */
+(function () {
+  var STORAGE_KEY = 'iha_dashboard_settings';
+
+  var DEFAULTS = {
+    names:    { IHA: 'IHA', India: 'India', USA: 'USA', Woofly: 'Woofly' },
+    brand:    'IHA Cloud',
+    collapse: false,
+  };
+
+  /* ── Load / Save ── */
+  function load() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch(e) { return {}; }
+  }
+
+  function getSettings() {
+    var saved = load();
+    return {
+      names:    Object.assign({}, DEFAULTS.names,  (saved.names    || {})),
+      brand:    saved.brand    !== undefined ? saved.brand    : DEFAULTS.brand,
+      collapse: saved.collapse !== undefined ? saved.collapse : DEFAULTS.collapse,
+    };
+  }
+
+  function save(cfg) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+  }
+
+  /* ── Apply names to sidebar nav labels ── */
+  function applySettings(cfg) {
+    // Sidebar account nav labels
+    var map = { iha: cfg.names.IHA, india: cfg.names.India, usa: cfg.names.USA, woofly: cfg.names.Woofly };
+    Object.keys(map).forEach(function (tab) {
+      var el = document.querySelector('.nav-item[data-tab="' + tab + '"] .nav-label');
+      if (el) el.textContent = map[tab];
+    });
+
+    // Brand text in sidebar logo
+    var brandEl = document.querySelector('.sidebar-logo-text span:first-child');
+    if (brandEl) brandEl.textContent = cfg.brand;
+
+    // Browser tab title
+    document.title = cfg.brand + ' — AWS Infrastructure Dashboard';
+
+    // Update PAGE_INFO labels for breadcrumb/page-header
+    if (window._PAGE_INFO_CUSTOM) {
+      window._PAGE_INFO_CUSTOM.iha    = cfg.names.IHA;
+      window._PAGE_INFO_CUSTOM.india  = cfg.names.India;
+      window._PAGE_INFO_CUSTOM.usa    = cfg.names.USA;
+      window._PAGE_INFO_CUSTOM.woofly = cfg.names.Woofly;
+    }
+
+    // Collapse sidebar if setting is on
+    var sidebar = document.getElementById('appSidebar');
+    if (sidebar) {
+      if (cfg.collapse) sidebar.classList.add('collapsed');
+    }
+  }
+
+  /* ── Populate form fields ── */
+  function populateForm(cfg) {
+    document.getElementById('sn-iha').value    = cfg.names.IHA;
+    document.getElementById('sn-india').value  = cfg.names.India;
+    document.getElementById('sn-usa').value    = cfg.names.USA;
+    document.getElementById('sn-woofly').value = cfg.names.Woofly;
+    document.getElementById('sn-brand').value  = cfg.brand;
+    document.getElementById('sn-collapse').checked = cfg.collapse;
+  }
+
+  /* ── Read form fields ── */
+  function readForm() {
+    return {
+      names: {
+        IHA:    document.getElementById('sn-iha').value.trim()    || DEFAULTS.names.IHA,
+        India:  document.getElementById('sn-india').value.trim()  || DEFAULTS.names.India,
+        USA:    document.getElementById('sn-usa').value.trim()    || DEFAULTS.names.USA,
+        Woofly: document.getElementById('sn-woofly').value.trim() || DEFAULTS.names.Woofly,
+      },
+      brand:    document.getElementById('sn-brand').value.trim()  || DEFAULTS.brand,
+      collapse: document.getElementById('sn-collapse').checked,
+    };
+  }
+
+  /* ── AWS Accounts management ── */
+  function loadSettingsAccounts() {
+    var el = document.getElementById('settingsAccountsList');
+    if (!el) return;
+    el.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:16px;">Loading…</div>';
+    var token = localStorage.getItem('iha_access_token');
+    fetch(CONFIG.API_BASE_URL + '/api/aws/accounts', { headers: { Authorization: 'Bearer ' + token } })
+      .then(function(r) { return r.json(); })
+      .then(function(accounts) {
+        if (!accounts.length) {
+          el.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:20px;border:1px dashed #e2e8f0;border-radius:8px;">No accounts connected yet.<br>Click <strong>+ Add Account</strong> to get started.</div>';
+          return;
+        }
+        // Summary bar
+        var counts = { success: 0, error: 0, running: 0, never: 0 };
+        accounts.forEach(function(a) { counts[a.sync_status] = (counts[a.sync_status] || 0) + 1; });
+        var summaryBar = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:#f8fafc;border-radius:8px;font-size:11px;font-weight:600;">' +
+          '<span>📋 ' + accounts.length + ' account' + (accounts.length > 1 ? 's' : '') + '</span>' +
+          (counts.success ? '<span style="color:#15803d;">🟢 ' + counts.success + ' connected</span>' : '') +
+          (counts.error   ? '<span style="color:#dc2626;">🔴 ' + counts.error   + ' failed</span>' : '') +
+          (counts.running ? '<span style="color:#b45309;">🟡 ' + counts.running + ' syncing</span>' : '') +
+          (counts.never   ? '<span style="color:#94a3b8;">⚪ ' + counts.never   + ' never synced</span>' : '') +
+        '</div>';
+        el.innerHTML = summaryBar + accounts.map(function(a) {
+          // ── Status ──
+          var statusMap = {
+            success: { dot: '#16a34a', label: 'Connected',  bg: '#f0fdf4', color: '#15803d' },
+            error:   { dot: '#dc2626', label: 'Failed',     bg: '#fef2f2', color: '#dc2626' },
+            running: { dot: '#d97706', label: 'Syncing…',   bg: '#fffbeb', color: '#b45309' },
+            never:   { dot: '#94a3b8', label: 'Never synced', bg: '#f8fafc', color: '#64748b' },
+          };
+          var st  = statusMap[a.sync_status] || statusMap['never'];
+          var synced = a.last_synced_at
+            ? new Date(a.last_synced_at).toLocaleString('en-IN', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
+            : '—';
+
+          // ── Access type badge ──
+          var typeBadge = a.access_type === 'role'
+            ? '<span style="font-size:9px;background:#d1fae5;color:#065f46;padding:2px 7px;border-radius:8px;font-weight:700;">🎭 IAM Role</span>'
+            : '<span style="font-size:9px;background:#dbeafe;color:#1e40af;padding:2px 7px;border-radius:8px;font-weight:700;">🔑 Key</span>';
+
+          // ── Credential line ──
+          var credLine = a.access_type === 'role'
+            ? (a.role_arn ? a.role_arn.replace(/^arn:aws:iam::\d+:role\//, 'role/') : '—')
+            : (a.access_key || '—');
+
+          return (
+            '<div style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin-bottom:10px;background:#fff;">' +
+
+              // ── Header row ──
+              '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #f1f5f9;">' +
+                '<div style="display:flex;align-items:center;gap:8px;">' +
+                  '<div style="width:9px;height:9px;border-radius:50%;background:' + st.dot + ';flex-shrink:0;box-shadow:0 0 0 2px ' + st.dot + '33;"></div>' +
+                  '<span style="font-weight:700;font-size:13px;color:#0f172a;">' + a.label + '</span>' +
+                  typeBadge +
+                '</div>' +
+                // Status chip
+                '<span style="font-size:10px;font-weight:700;background:' + st.bg + ';color:' + st.color + ';padding:2px 10px;border-radius:20px;">' + st.label + '</span>' +
+              '</div>' +
+
+              // ── Info row ──
+              '<div style="padding:8px 12px;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:11px;color:#64748b;border-bottom:1px solid #f1f5f9;">' +
+                '<div>🆔 <strong style="color:#374151;">' + (a.account_id || '—') + '</strong></div>' +
+                '<div>🌏 <strong style="color:#374151;">' + (a.region || '—') + '</strong></div>' +
+                '<div style="grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + credLine + '">' +
+                  (a.access_type === 'role' ? '🎭 ' : '🔑 ') + '<strong style="color:#374151;">' + credLine + '</strong>' +
+                '</div>' +
+              '</div>' +
+
+              // ── Last sync + actions ──
+              '<div style="padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                '<div style="font-size:10px;color:#94a3b8;">' +
+                  '🕐 Last sync: <strong style="color:#64748b;">' + synced + '</strong>' +
+                  (a.sync_error ? '<div style="color:#dc2626;margin-top:2px;">⚠ ' + a.sync_error.slice(0,70) + '</div>' : '') +
+                '</div>' +
+                '<div style="display:flex;gap:5px;flex-shrink:0;">' +
+                  '<button class="btn btn-gray" onclick="verifyAccount(\'' + a.id + '\',this)" title="Verify connection" style="padding:4px 10px;font-size:11px;font-weight:600;">✅ Verify</button>' +
+                  '<button class="btn btn-teal" onclick="syncOneAccount(\'' + a.id + '\',this)" title="Sync Now" style="padding:4px 10px;font-size:11px;font-weight:600;">🔄 Sync Now</button>' +
+                  '<button class="btn btn-red"  onclick="deleteAccount(\'' + a.id + '\',\'' + a.label + '\',this)" title="Disconnect" style="padding:4px 8px;font-size:11px;">🗑</button>' +
+                '</div>' +
+              '</div>' +
+
+            '</div>'
+          );
+        }).join('');
+      })
+      .catch(function() { el.innerHTML = '<div style="font-size:12px;color:#dc2626;padding:10px;">Failed to load accounts.</div>'; });
+  }
+
+  var _currentAccessType = 'key';
+
+  window.setAccessType = function(type) {
+    _currentAccessType = type;
+    document.getElementById('aa-key-fields').style.display  = type === 'key'  ? 'block' : 'none';
+    document.getElementById('aa-role-fields').style.display = type === 'role' ? 'block' : 'none';
+    document.getElementById('aa-type-key').style.background  = type === 'key'  ? '#0369a1' : '#f8fafc';
+    document.getElementById('aa-type-key').style.color       = type === 'key'  ? '#fff'    : '#64748b';
+    document.getElementById('aa-type-role').style.background = type === 'role' ? '#0369a1' : '#f8fafc';
+    document.getElementById('aa-type-role').style.color      = type === 'role' ? '#fff'    : '#64748b';
+  };
+
+  window.toggleAddAccountForm = function() {
+    var f = document.getElementById('addAccountForm');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+    if (f.style.display === 'block') {
+      document.getElementById('aa-label').value = '';
+      document.getElementById('aa-access-key').value = '';
+      document.getElementById('aa-secret-key').value = '';
+      document.getElementById('aa-role-arn').value = '';
+      document.getElementById('aa-external-id').value = '';
+      document.getElementById('aa-error').style.display = 'none';
+      setAccessType('key');
+    }
+  };
+
+  window.connectAccount = function() {
+    var label  = document.getElementById('aa-label').value.trim();
+    var region = document.getElementById('aa-region').value;
+    var errEl  = document.getElementById('aa-error');
+    var btn    = document.getElementById('btnConnectAccount');
+    var body   = { label: label, region: region, access_type: _currentAccessType };
+
+    if (!label) { errEl.textContent = 'Account label is required.'; errEl.style.display = 'block'; return; }
+
+    if (_currentAccessType === 'role') {
+      var roleArn = document.getElementById('aa-role-arn').value.trim();
+      var extId   = document.getElementById('aa-external-id').value.trim();
+      if (!roleArn) { errEl.textContent = 'Role ARN is required.'; errEl.style.display = 'block'; return; }
+      body.role_arn    = roleArn;
+      body.external_id = extId || null;
+    } else {
+      var accessKey = document.getElementById('aa-access-key').value.trim();
+      var secretKey = document.getElementById('aa-secret-key').value.trim();
+      if (!accessKey || !secretKey) { errEl.textContent = 'Access Key and Secret Key are required.'; errEl.style.display = 'block'; return; }
+      body.access_key = accessKey;
+      body.secret_key = secretKey;
+    }
+
+    btn.textContent = '⏳ Verifying…'; btn.disabled = true; errEl.style.display = 'none';
+    fetch(CONFIG.API_BASE_URL + '/api/aws/accounts', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('iha_access_token') },
+      body: JSON.stringify(body),
+    })
+      .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+      .then(function(res) {
+        btn.textContent = '🔌 Connect & Verify'; btn.disabled = false;
+        if (!res.ok) { errEl.textContent = res.data.detail || 'Connection failed.'; errEl.style.display = 'block'; return; }
+        toggleAddAccountForm();
+        loadSettingsAccounts();
+      })
+      .catch(function() { btn.textContent = '🔌 Connect & Verify'; btn.disabled = false; errEl.textContent = 'Network error.'; errEl.style.display = 'block'; });
+  };
+
+  window.verifyAccount = function(id, btn) {
+    var orig = btn.innerHTML; btn.innerHTML = '⏳'; btn.disabled = true;
+    var token = localStorage.getItem('iha_access_token');
+    fetch(CONFIG.API_BASE_URL + '/api/aws/accounts/' + id + '/verify', { method: 'POST', headers: { Authorization: 'Bearer ' + token } })
+      .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+      .then(function(res) {
+        btn.innerHTML = res.ok ? '✅' : '❌'; btn.disabled = false;
+        setTimeout(function() { btn.innerHTML = orig; }, 2000);
+        if (res.ok) loadSettingsAccounts();
+      })
+      .catch(function() { btn.innerHTML = '❌'; btn.disabled = false; setTimeout(function() { btn.innerHTML = orig; }, 2000); });
+  };
+
+  window.syncOneAccount = function(id, btn) {
+    var orig = btn.innerHTML; btn.innerHTML = '⏳'; btn.disabled = true;
+    var token = localStorage.getItem('iha_access_token');
+    fetch(CONFIG.API_BASE_URL + '/api/aws/accounts/' + id + '/sync', { method: 'POST', headers: { Authorization: 'Bearer ' + token } })
+      .then(function(r) { return r.json(); })
+      .then(function() {
+        btn.innerHTML = '🔄'; btn.disabled = false;
+        // Reload accounts list after 3s to pick up running status
+        setTimeout(loadSettingsAccounts, 3000);
+      })
+      .catch(function() { btn.innerHTML = '❌'; btn.disabled = false; });
+  };
+
+  window.deleteAccount = function(id, label, btn) {
+    if (!confirm('Disconnect "' + label + '"? This will stop syncing this account.')) return;
+    btn.disabled = true;
+    var token = localStorage.getItem('iha_access_token');
+    fetch(CONFIG.API_BASE_URL + '/api/aws/accounts/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } })
+      .then(function() { loadSettingsAccounts(); })
+      .catch(function() { btn.disabled = false; });
+  };
+
+  /* ── Team / Users management (owner only) ── */
+  var _roleLabels = { owner: '👑 owner', admin: '🛡 admin', member: '👁 member' };
+  var _roleBg     = { owner: '#ede9fe', admin: '#dbeafe', member: '#f1f5f9' };
+  var _roleColor  = { owner: '#7c3aed', admin: '#0369a1', member: '#374151' };
+
+  function loadSettingsUsers() {
+    var section = document.getElementById('settingsUsersSection');
+    if (!section) return;
+    // Only show for owner
+    if (USER_ROLE !== 'owner') { section.style.display = 'none'; return; }
+    section.style.display = 'block';
+
+    var el = document.getElementById('settingsUsersList');
+    el.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:12px;">Loading…</div>';
+    fetch(CONFIG.API_BASE_URL + '/api/auth/users', { headers: { Authorization: 'Bearer ' + localStorage.getItem('iha_access_token') } })
+      .then(function(r) { return r.json(); })
+      .then(function(users) {
+        if (!users.length) { el.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:12px;">No team members yet.</div>'; return; }
+        el.innerHTML = users.map(function(u) {
+          var bg = _roleBg[u.role] || '#f1f5f9';
+          var col = _roleColor[u.role] || '#374151';
+          var lbl = _roleLabels[u.role] || u.role;
+          var lastLogin = u.last_login_at ? new Date(u.last_login_at).toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'}) : 'Never';
+          var selfBadge = u.is_self ? '<span style="font-size:9px;background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:8px;font-weight:700;margin-left:4px;">YOU</span>' : '';
+          var actions = u.is_self ? '' :
+            '<div style="display:flex;gap:4px;flex-shrink:0;">' +
+              '<select onchange="changeUserRole(\'' + u.id + '\',this)" style="font-size:11px;border:1px solid #e2e8f0;border-radius:5px;padding:2px 4px;background:#fff;cursor:pointer;">' +
+                ['owner','admin','member'].map(function(r){ return '<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+_roleLabels[r]+'</option>'; }).join('') +
+              '</select>' +
+              '<button class="btn btn-red" onclick="removeUser(\'' + u.id + '\',\'' + u.email + '\',this)" style="padding:3px 8px;font-size:11px;" title="Remove">✕</button>' +
+            '</div>';
+          return '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+            '<div style="min-width:0;">' +
+              '<div style="font-weight:700;font-size:12px;color:#1e293b;">' + (u.full_name || u.email) + selfBadge + '</div>' +
+              '<div style="font-size:11px;color:#64748b;">' + u.email + '</div>' +
+              '<div style="margin-top:3px;display:flex;align-items:center;gap:6px;">' +
+                '<span style="font-size:10px;background:'+bg+';color:'+col+';padding:1px 8px;border-radius:8px;font-weight:700;">'+lbl+'</span>' +
+                '<span style="font-size:10px;color:#94a3b8;">Last login: '+lastLogin+'</span>' +
+              '</div>' +
+            '</div>' + actions +
+          '</div>';
+        }).join('');
+      })
+      .catch(function() { el.innerHTML = '<div style="font-size:12px;color:#dc2626;padding:10px;">Failed to load users.</div>'; });
+  }
+
+  window.toggleInviteForm = function() {
+    var f = document.getElementById('inviteUserForm');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+    if (f.style.display === 'block') {
+      document.getElementById('iu-name').value = '';
+      document.getElementById('iu-email').value = '';
+      document.getElementById('iu-password').value = '';
+      document.getElementById('iu-error').style.display = 'none';
+    }
+  };
+
+  window.inviteUser = function() {
+    var name = document.getElementById('iu-name').value.trim();
+    var email = document.getElementById('iu-email').value.trim();
+    var password = document.getElementById('iu-password').value;
+    var role = document.getElementById('iu-role').value;
+    var errEl = document.getElementById('iu-error');
+    var btn = document.getElementById('btnInviteUser');
+    if (!name || !email || !password) { errEl.textContent = 'All fields are required.'; errEl.style.display = 'block'; return; }
+    btn.textContent = '⏳ Creating…'; btn.disabled = true; errEl.style.display = 'none';
+    fetch(CONFIG.API_BASE_URL + '/api/auth/create-user', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('iha_access_token') },
+      body: JSON.stringify({ full_name: name, email: email, password: password, role: role }),
+    })
+      .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+      .then(function(res) {
+        btn.textContent = '➕ Create User'; btn.disabled = false;
+        if (!res.ok) { errEl.textContent = res.data.detail || 'Failed to create user.'; errEl.style.display = 'block'; return; }
+        toggleInviteForm();
+        loadSettingsUsers();
+      })
+      .catch(function() { btn.textContent = '➕ Create User'; btn.disabled = false; errEl.textContent = 'Network error.'; errEl.style.display = 'block'; });
+  };
+
+  window.changeUserRole = function(id, sel) {
+    var newRole = sel.value;
+    fetch(CONFIG.API_BASE_URL + '/api/auth/users/' + id + '/role', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('iha_access_token') },
+      body: JSON.stringify({ role: newRole }),
+    })
+      .then(function(r) { if (!r.ok) { alert('Failed to update role'); loadSettingsUsers(); } })
+      .catch(function() { alert('Network error'); loadSettingsUsers(); });
+  };
+
+  window.removeUser = function(id, email, btn) {
+    if (!confirm('Remove ' + email + '? They will lose access immediately.')) return;
+    btn.disabled = true;
+    fetch(CONFIG.API_BASE_URL + '/api/auth/users/' + id, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer ' + localStorage.getItem('iha_access_token') },
+    })
+      .then(function() { loadSettingsUsers(); })
+      .catch(function() { btn.disabled = false; });
+  };
+
+  /* ── Panel open/close ── */
+  function openPanel() {
+    populateForm(getSettings());
+    loadSettingsAccounts();
+    loadSettingsUsers();
+    document.getElementById('settingsPanel').classList.add('open');
+    document.getElementById('settingsOverlay').classList.add('active');
+  }
+
+  function closePanel() {
+    document.getElementById('settingsPanel').classList.remove('open');
+    document.getElementById('settingsOverlay').classList.remove('active');
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    // Apply saved settings immediately
+    applySettings(getSettings());
+
+    // Wire open/close
+    document.getElementById('btnSettings').addEventListener('click', openPanel);
+    document.getElementById('btnSettingsClose').addEventListener('click', closePanel);
+    document.getElementById('settingsOverlay').addEventListener('click', closePanel);
+
+    // Save
+    document.getElementById('btnSettingsSave').addEventListener('click', function () {
+      var cfg = readForm();
+      save(cfg);
+      applySettings(cfg);
+      // Flash saved state
+      var btn = this;
+      btn.textContent = '✅ Saved!';
+      setTimeout(function () { btn.textContent = 'Save Changes'; }, 1600);
+      closePanel();
+    });
+
+    // Reset
+    document.getElementById('btnSettingsReset').addEventListener('click', function () {
+      if (!confirm('Reset all settings to defaults?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      populateForm(DEFAULTS);
+      applySettings(DEFAULTS);
+      closePanel();
+    });
+
+    // Logout
+    document.getElementById('btnSettingsLogout').addEventListener('click', function () {
+      localStorage.removeItem(CONFIG.ADMIN_SESSION_KEY);
+      localStorage.removeItem('iha_token');
+      window.location.href = 'login.html';
+    });
+  });
+
+  // Expose so bridge script can reference custom names
+  window._PAGE_INFO_CUSTOM = {};
+  window.getDisplayName = function (key) {
+    var cfg = getSettings();
+    return cfg.names[key] || key;
+  };
+
+})();
+
+/* ─────────────────────────────────────────────────────────────
+   Alerts: scans DATA after load and shows relevant warnings.
+───────────────────────────────────────────────────────────── */
+(function () {
+  function buildAlerts() {
+    if (typeof DATA === 'undefined') return;
+
+    var alerts = [];
+
+    // Stopped servers
+    var allServers = [].concat(DATA.iha||[], DATA.india||[], DATA.usa||[], DATA.woofly||[]);
+    var stopped = allServers.filter(function(s){ return s.state === 'stopped'; });
+    if (stopped.length) {
+      alerts.push({
+        type: 'warning',
+        icon: '🔴',
+        title: stopped.length + ' server' + (stopped.length > 1 ? 's' : '') + ' stopped',
+        body: stopped.slice(0,3).map(function(s){ return s.name; }).join(', ') + (stopped.length > 3 ? ' …' : ''),
+      });
+    }
+
+    // Pending servers
+    var pending = allServers.filter(function(s){ return s.state === 'pending' || s.state === 'stopping'; });
+    if (pending.length) {
+      alerts.push({
+        type: 'info',
+        icon: '🟡',
+        title: pending.length + ' server' + (pending.length > 1 ? 's' : '') + ' in transition',
+        body: pending.map(function(s){ return s.name; }).join(', '),
+      });
+    }
+
+    // Deleted bin not empty
+    if ((DATA.deleted||[]).length) {
+      alerts.push({
+        type: 'info',
+        icon: '🗑️',
+        title: 'Deleted Bin has ' + DATA.deleted.length + ' item' + (DATA.deleted.length > 1 ? 's' : ''),
+        body: 'Review or permanently delete from the Deleted Bin.',
+      });
+    }
+
+    var body = document.getElementById('alertPanelBody');
+    var dot  = document.getElementById('alertDot');
+    if (!body) return;
+
+    if (!alerts.length) {
+      body.innerHTML = '<div class="alert-empty">✅ No alerts — all systems normal.</div>';
+      if (dot) dot.style.display = 'none';
+      return;
+    }
+
+    if (dot) { dot.style.display = 'block'; }
+    body.innerHTML = alerts.map(function(a) {
+      return '<div class="alert-item alert-' + a.type + '">' +
+        '<div class="alert-item-icon">' + a.icon + '</div>' +
+        '<div class="alert-item-text">' +
+          '<div class="alert-item-title">' + a.title + '</div>' +
+          '<div class="alert-item-body">' + a.body + '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  // Toggle overlay with panel
+  var btn = document.getElementById('btnAlerts');
+  var panel = document.getElementById('alertPanel');
+  var overlay = document.getElementById('alertOverlay');
+  if (btn && overlay) {
+    btn.addEventListener('click', function () {
+      var isOpen = panel.classList.contains('open');
+      overlay.classList.toggle('active', !isOpen);
+    });
+  }
+
+  // Build alerts once DATA is ready
+  var attempts = 0;
+  var iv = setInterval(function () {
+    attempts++;
+    if (typeof DATA !== 'undefined') { buildAlerts(); clearInterval(iv); }
+    else if (attempts > 40) clearInterval(iv);
+  }, 250);
+})();
+
+/* ─────────────────────────────────────────────────────────────
+   Bridge: syncs hidden-header IDs ↔ visible topbar elements.
+   Does NOT change any business logic.
+───────────────────────────────────────────────────────────── */
+(function () {
+
+  // Page info lookup
+  var PAGE_INFO = {
+    dashboard: { icon: '⊞',  label: 'Dashboard' },
+    all:       { icon: '◈',  label: 'All Accounts' },
+    iha:       { icon: '▸',  label: 'IHA Servers' },
+    india:     { icon: '▸',  label: 'India Servers' },
+    usa:       { icon: '▸',  label: 'USA Servers' },
+    woofly:    { icon: '▸',  label: 'Woofly Servers' },
+    monthly:   { icon: '◧',  label: 'Monthly Bills' },
+    costopt:   { icon: '⚡', label: 'Cost Optimisation' },
+    deleted:   { icon: '⊘',  label: 'Deleted Bin' },
+  };
+
+  // Mirror text/innerHTML from a hidden source to a visible target
+  function mirrorEl(srcId, dstId, prop) {
+    var src = document.getElementById(srcId);
+    var dst = document.getElementById(dstId);
+    if (!src || !dst) return;
+    function sync() {
+      dst[prop] = src[prop];
+    }
+    new MutationObserver(sync).observe(src, {
+      childList: true, subtree: true, characterData: true
+    });
+    sync();
+  }
+
+  // Bridge a button click: top-button → hidden-button
+  function bridgeBtn(hiddenId, topId) {
+    var hidden = document.getElementById(hiddenId);
+    var top    = document.getElementById(topId);
+    if (!hidden || !top) return;
+    top.addEventListener('click', function () { hidden.click(); });
+    // Mirror display state
+    new MutationObserver(function () {
+      top.style.display = hidden.style.display;
+    }).observe(hidden, { attributes: true, attributeFilter: ['style'] });
+    top.style.display = hidden.style.display;
+  }
+
+  // Update page sub-header title
+  function updatePageTitle(tabId) {
+    var info  = PAGE_INFO[tabId] || { icon: '⊞', label: tabId };
+    var icon  = document.getElementById('page-icon-title');
+    var label = document.getElementById('page-label-title');
+    var tb    = document.getElementById('topbar-page-title');
+    if (icon)  icon.textContent  = info.icon;
+    if (label) label.textContent = info.label;
+    if (tb)    tb.textContent    = info.label;
+  }
+
+  // Run after DOM ready
+  document.addEventListener('DOMContentLoaded', function () {
+
+    // Mirror meta text
+    mirrorEl('today-date',    'today-date-top',    'textContent');
+    mirrorEl('today-date',    'today-date-meta',   'textContent');
+    mirrorEl('server-count-p','server-count-p-top','textContent');
+    mirrorEl('server-count-p','server-count-meta', 'textContent');
+
+    // Bridge buttons
+    bridgeBtn('btnAdminLogin', 'btnAdminLogin-top');
+    bridgeBtn('btnDownload',   'btnDownload-top');
+
+    // Wrap renderContent to keep sidebar + page header in sync
+    if (typeof window.renderContent === 'function') {
+      var _orig = window.renderContent;
+      window.renderContent = function (tabId) {
+        _orig(tabId);
+        updatePageTitle(tabId);
+        if (window.sidebarSetActive)     window.sidebarSetActive(tabId);
+        if (window.sidebarRefreshBadges) window.sidebarRefreshBadges();
+      };
+    }
+
+    // ── Global search with live dropdown ─────────────────────
+    var globalSearch = document.getElementById('globalSearch');
+    var searchDrop   = document.getElementById('searchDrop');
+
+    function positionDrop() {
+      var wrap = document.getElementById('searchWrap');
+      if (!wrap) return;
+      var r = wrap.getBoundingClientRect();
+      searchDrop.style.top   = (r.bottom + 6) + 'px';
+      searchDrop.style.left  = r.left + 'px';
+      searchDrop.style.width = r.width + 'px';
+    }
+
+    function highlight(text, q) {
+      if (!q) return text;
+      var re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+      return String(text).replace(re, '<mark style="background:#fbbf24;color:#1e293b;border-radius:2px;padding:0 1px;">$1</mark>');
+    }
+
+    function runGlobalSearch(q) {
+      if (!q || q.length < 2) { searchDrop.classList.remove('open'); return; }
+      var lower = q.toLowerCase();
+      var all   = (typeof ALL !== 'undefined' ? ALL : []);
+      var matches = all.filter(function(s) {
+        return (s.name        || '').toLowerCase().includes(lower) ||
+               (s.instance_id || '').toLowerCase().includes(lower) ||
+               (s.ip          || '').toLowerCase().includes(lower) ||
+               (s.ip_address  || '').toLowerCase().includes(lower) ||
+               (s.region      || '').toLowerCase().includes(lower) ||
+               (s.os          || '').toLowerCase().includes(lower) ||
+               (s.account     || '').toLowerCase().includes(lower) ||
+               (s.project     || '').toLowerCase().includes(lower) ||
+               (s.domain      || '').toLowerCase().includes(lower) ||
+               (s.state       || '').toLowerCase().includes(lower);
+      }).slice(0, 12);
+
+      positionDrop();
+
+      if (!matches.length) {
+        searchDrop.innerHTML = '<div class="search-no-results">No results for "<strong>' + q + '</strong>"</div>';
+        searchDrop.classList.add('open');
+        return;
+      }
+
+      var stateColors = { running: '#16a34a', stopped: '#dc2626', terminated: '#64748b' };
+      searchDrop.innerHTML =
+        '<div class="search-result-group-title">Servers (' + matches.length + (matches.length === 12 ? '+' : '') + ')</div>' +
+        matches.map(function(s) {
+          var sc = stateColors[s.state] || '#94a3b8';
+          var ip = s.ip || s.ip_address || '—';
+          var typeIcon = s.type === 'Lightsail' ? '💡' : '🖥';
+          return '<div class="search-result-item" onclick="jumpToServer(\'' + (s.uid || s.instance_id) + '\')">' +
+            '<span class="sri-icon">' + typeIcon + '</span>' +
+            '<div class="sri-main">' +
+              '<div class="sri-name">' + highlight(s.name || s.instance_id, q) + '</div>' +
+              '<div class="sri-sub">' +
+                highlight(ip, q) + ' &nbsp;·&nbsp; ' +
+                highlight(s.region || '', q) + ' &nbsp;·&nbsp; ' +
+                highlight(s.account || '', q) +
+              '</div>' +
+            '</div>' +
+            '<span class="sri-badge" style="background:' + sc + '22;color:' + sc + ';">' + (s.state || '—') + '</span>' +
+          '</div>';
+        }).join('');
+      searchDrop.classList.add('open');
+    }
+
+    window.jumpToServer = function(uid) {
+      searchDrop.classList.remove('open');
+      globalSearch.value = '';
+      activeTab = 'all';
+      refreshTabs();
+      renderContent('all');
+      setTimeout(function() {
+        var row = document.getElementById('view-' + uid);
+        if (row) {
+          row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          row.style.transition = 'background 0.4s';
+          row.style.background = 'rgba(251,191,36,0.3)';
+          setTimeout(function() { row.style.background = ''; }, 2000);
+        }
+      }, 250);
+    };
+
+    // Force-clear browser autofill (Chrome/Edge ignore autocomplete="off" for search fields)
+    if (globalSearch) { globalSearch.value = ''; }
+
+    if (globalSearch) {
+      var _searchTimer;
+      globalSearch.addEventListener('input', function() {
+        var q = this.value.trim();
+        clearTimeout(_searchTimer);
+        _searchTimer = setTimeout(function() { runGlobalSearch(q); }, 160);
+        var tab = typeof activeTab !== 'undefined' ? activeTab : 'servers';
+        var local = document.getElementById('search-' + tab);
+        if (local) { local.value = q; local.dispatchEvent(new Event('input')); }
+      });
+      globalSearch.addEventListener('focus', positionDrop);
+      globalSearch.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') { searchDrop.classList.remove('open'); globalSearch.value = ''; }
+      });
+      document.addEventListener('click', function(e) {
+        if (!document.getElementById('searchWrap').contains(e.target) &&
+            !searchDrop.contains(e.target)) {
+          searchDrop.classList.remove('open');
+        }
+      });
+    }
+
+  });
+
+})();
+</script>
+
+</body>
+</html>

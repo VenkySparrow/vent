@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \":*)",
+      "Bash(find \"c:/Users/VenkatesanC/OneDrive - The Telephony Co/Desktop/IHA-Dashboard/backend\" -name \"*.pyc\" -delete)",
+      "Bash(find \"c:/Users/VenkatesanC/OneDrive - The Telephony Co/Desktop/IHA-Dashboard/backend\" -name \"__pycache__\" -type d -exec rm -rf {} +)",
+      "Bash(grep -E '\\\\.\\(js|html|json\\)$')"
+    ]
+  }
+}

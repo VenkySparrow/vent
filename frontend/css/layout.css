@@ -1,0 +1,180 @@
+/* ════════════════════════════════════════════════════════════
+   layout.css  —  Core app shell & CSS variables
+   ════════════════════════════════════════════════════════════ */
+
+/* ── Design tokens ── */
+:root {
+  --aws-navy:        #16191f;
+  --aws-nav-border:  #232f3e;
+  --aws-orange:      #ec7211;
+  --aws-orange-dark: #cf6010;
+  --aws-blue:        #0073bb;
+  --aws-blue-light:  #e8f4fb;
+  --aws-bg:          #f2f3f3;
+  --aws-white:       #ffffff;
+  --aws-border:      #d5dbdb;
+  --aws-border-light:#eaecef;
+  --aws-text:        #16191f;
+  --aws-text-muted:  #687078;
+  --aws-text-light:  #aab7c4;
+  --aws-green:       #1d8102;
+  --aws-green-bg:    #f2f8ef;
+  --aws-red:         #d13212;
+  --aws-red-bg:      #fdf3f1;
+  --aws-yellow:      #856404;
+  --aws-yellow-bg:   #fefae0;
+  --aws-gray-bg:     #f9fafb;
+  --topbar-h:        48px;
+  --sidebar-w:       220px;
+  --sidebar-collapsed-w: 52px;
+  --content-pad:     20px;
+  --radius-sm:       4px;
+  --radius-md:       8px;
+  --shadow-sm:       0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md:       0 2px 8px rgba(0,0,0,0.10);
+}
+
+/* ── Reset override ── */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  padding: 0 !important;
+  background: var(--aws-bg) !important;
+  font-family: 'Amazon Ember', 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+  font-size: 13px;
+  color: var(--aws-text);
+  line-height: 1.5;
+}
+
+/* ── App shell ── */
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── Main wrapper ── */
+.main-wrapper {
+  flex: 1;
+  margin-left: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  transition: margin-left 0.22s ease;
+  min-width: 0;
+}
+
+.sidebar.collapsed ~ .main-wrapper {
+  margin-left: var(--sidebar-collapsed-w);
+}
+
+/* ── Main content area ── */
+.main-content {
+  flex: 1;
+  padding: var(--content-pad);
+  overflow-x: auto;
+  background: var(--aws-bg);
+}
+
+/* ── Hide legacy elements ── */
+.header    { display: none !important; }
+.tabs      { display: none !important; }
+.topbar    { display: none !important; }
+
+/* ── Page section wrapper (around kpi + main-card) ── */
+.main-card {
+  background: var(--aws-white);
+  border: 1px solid var(--aws-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.tab-content {
+  padding: 16px !important;
+}
+
+/* ── KPI grid tweaks ── */
+.kpi-grid {
+  gap: 12px !important;
+  margin-bottom: 16px;
+}
+
+.kpi {
+  background: var(--aws-white) !important;
+  border: 1px solid var(--aws-border) !important;
+  border-radius: var(--radius-sm) !important;
+  padding: 14px 16px !important;
+  box-shadow: var(--shadow-sm) !important;
+  transition: box-shadow 0.15s;
+}
+
+.kpi:hover {
+  box-shadow: var(--shadow-md) !important;
+}
+
+.kpi .label {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--aws-text-muted) !important;
+}
+
+.kpi .val {
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1.2;
+  margin-top: 4px !important;
+}
+
+.kpi .cost {
+  font-size: 12px !important;
+  color: var(--aws-text-muted) !important;
+  font-weight: 600 !important;
+  margin-top: 2px;
+}
+
+/* ── Add server form ── */
+.add-form-wrap {
+  background: var(--aws-white) !important;
+  border: 1px solid var(--aws-border) !important;
+  border-radius: var(--radius-sm) !important;
+  border-left: 3px solid var(--aws-orange) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+/* ── Footer ── */
+.footer-note {
+  padding: 10px 20px !important;
+  font-size: 11px !important;
+  color: var(--aws-text-muted) !important;
+  text-align: center !important;
+  border-top: 1px solid var(--aws-border) !important;
+  background: var(--aws-white) !important;
+}
+
+/* ── Modal polish ── */
+.modal-box {
+  border-radius: var(--radius-md) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.22) !important;
+}
+
+.modal-box h3 {
+  color: var(--aws-text) !important;
+  font-size: 16px !important;
+  border-bottom: 1px solid var(--aws-border);
+  padding-bottom: 10px;
+  margin-bottom: 14px !important;
+}
+
+/* ── Scrollbar styling ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c2c8cf; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #98a2ac; }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .main-wrapper { margin-left: 0 !important; }
+  .main-content { padding: 12px; }
+}

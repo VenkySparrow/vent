@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip show:*)",
+      "Bash(aws configure:*)",
+      "Bash(python sync_iha.py)",
+      "Bash(python -c \":*)",
+      "Bash(python finops_credits_pull.py)",
+      "Bash(python -c \"import json; d=json.load\\(open\\(''data/data.json'',encoding=''utf-8''\\)\\); [print\\(b[''account''], b.get\\(''credits_remaining_balance''\\), b.get\\(''credits_applied_to_date''\\)\\) for b in d.get\\(''billing_status'',[]\\)]\")",
+      "Bash(python -c \"import json; d=json.load\\(open\\(''data/data.json'',encoding=''utf-8''\\)\\); [print\\(b[''account''], b.get\\(''credits_remaining_balance''\\), b.get\\(''net_after_bill''\\)\\) for b in d.get\\(''billing_status'',[]\\)]\")",
+      "Bash(grep -E \"\\\\.\\(py|js|html|json|css\\)$\")",
+      "Bash(python -m py_compile sync_aws.py sync_iha.py sync_india.py sync_usa.py sync_woofly.py finops_billing.py finops_credits_pull.py)",
+      "Bash(python finops_credits_collect.py)",
+      "Bash(pip install:*)",
+      "Bash(python -c \"from app.models.customer import Customer; from app.models.user import User; from app.models.aws_account import AWSAccount; from app.models.server import Server; from app.models.billing import MonthlyBill; from app.models.deleted_bin import DeletedServer; print\\(''All models OK''\\)\")",
+      "Bash(python -c \"from app.main import app; print\\(''App imports OK''\\)\")",
+      "Bash(python -c \"from app.main import app; from app.api.aws import ConnectRequest; r = ConnectRequest\\(label=''IHA'', access_key=''AKIAYQNJTAPTDIECJFR5'', secret_key=''test'', region=''ap-south-1''\\); print\\(''Schema OK:'', r.model_dump\\(\\)\\)\")",
+      "Bash(curl -s http://localhost:8000/health)",
+      "Bash(curl -s -X POST http://localhost:8000/api/auth/signup -H \"Content-Type: application/json\" -d '{\"\"full_name\"\":\"\"IHA Admin\"\",\"\"email\"\":\"\"admin@iha.com\"\",\"\"password\"\":\"\"IhaAdmin@123\"\",\"\"company_name\"\":\"\"IHA\"\"}')"
+    ]
+  }
+}

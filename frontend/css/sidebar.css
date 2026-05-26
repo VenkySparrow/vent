@@ -1,0 +1,290 @@
+/* ════════════════════════════════════════════════════════════
+   sidebar.css  —  AWS Console-style left navigation
+   ════════════════════════════════════════════════════════════ */
+
+/* ── Sidebar shell ── */
+.sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  background: #1b2735;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  z-index: 200;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: width 0.22s ease, transform 0.22s ease;
+  border-right: 1px solid rgba(255,255,255,0.04);
+}
+
+.sidebar.collapsed {
+  width: var(--sidebar-collapsed-w);
+}
+
+/* ── Brand / Logo strip ── */
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 14px 13px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  flex-shrink: 0;
+  text-decoration: none;
+  min-height: var(--topbar-h);
+}
+
+.sidebar-logo img {
+  height: 26px;
+  width: auto;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.sidebar-logo-text {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: opacity 0.2s;
+}
+
+.sidebar-logo-text span:first-child {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.01em;
+}
+
+.sidebar-logo-text span:last-child {
+  font-size: 10px;
+  color: rgba(255,255,255,0.38);
+  white-space: nowrap;
+  margin-top: 1px;
+}
+
+/* ── Collapsed state — hide labels ── */
+.sidebar.collapsed .sidebar-logo-text,
+.sidebar.collapsed .nav-label,
+.sidebar.collapsed .nav-section-title,
+.sidebar.collapsed .nav-badge,
+.sidebar.collapsed .toggle-label,
+.sidebar.collapsed .nav-divider {
+  display: none;
+}
+
+.sidebar.collapsed .sidebar-logo {
+  justify-content: center;
+  padding: 14px 0;
+}
+
+/* ── Navigation ── */
+.sidebar-nav {
+  flex: 1;
+  padding: 6px 0 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Section label */
+.nav-section-title {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: rgba(255,255,255,0.55);
+  padding: 14px 14px 4px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* Nav item */
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 14px;
+  cursor: pointer;
+  color: #fff !important;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
+  position: relative;
+  user-select: none;
+  line-height: 1.4;
+}
+
+.nav-item:hover {
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.9);
+}
+
+/* Active */
+.nav-item.active {
+  background: rgba(236,114,17,0.14);
+  color: #f5a461;
+  font-weight: 600;
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--aws-orange);
+  border-radius: 0 2px 2px 0;
+}
+
+/* Icon */
+.nav-item .nav-icon {
+  font-size: 14px;
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.nav-item.active .nav-icon {
+  opacity: 1;
+}
+
+/* Label */
+.nav-item .nav-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Badge */
+.nav-item .nav-badge {
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.55);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.nav-item.active .nav-badge {
+  background: rgba(236,114,17,0.25);
+  color: #f5a461;
+}
+
+/* Sub-items */
+.nav-item.sub {
+  padding-left: 38px;
+  font-size: 12px;
+  color: #fff !important;
+  font-weight: 700;
+}
+
+.nav-item.sub:hover {
+  color: rgba(255,255,255,0.85);
+}
+
+.nav-item.sub.active {
+  color: #f5a461;
+}
+
+.sidebar.collapsed .nav-item.sub {
+  padding-left: 14px;
+}
+
+/* Divider */
+.nav-divider {
+  height: 1px;
+  background: rgba(255,255,255,0.05);
+  margin: 6px 10px;
+}
+
+/* ── Footer / collapse toggle ── */
+.sidebar-footer {
+  padding: 10px 12px 14px;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  flex-shrink: 0;
+}
+
+.sidebar-toggle-btn {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.07);
+  color: rgba(255,255,255,0.4);
+  cursor: pointer;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  width: 100%;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: inherit;
+}
+
+.sidebar-toggle-btn:hover {
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.75);
+}
+
+/* Settings button — bold white */
+#btnSettings {
+  color: #ffffff;
+  font-weight: 700;
+}
+#btnSettings:hover {
+  background: rgba(255,255,255,0.12);
+  color: #ffffff;
+}
+
+.sidebar.collapsed .sidebar-toggle-btn {
+  justify-content: center;
+  padding: 7px;
+}
+
+/* Tooltip on collapsed icons */
+.sidebar.collapsed .nav-item {
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.sidebar.collapsed .nav-item .nav-icon {
+  width: 100%;
+  text-align: center;
+}
+
+/* ── Mobile overlay ── */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 199;
+}
+
+.sidebar-overlay.active {
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+    width: var(--sidebar-w) !important;
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(0);
+  }
+}

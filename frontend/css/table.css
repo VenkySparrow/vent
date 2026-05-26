@@ -1,0 +1,159 @@
+/* ════════════════════════════════════════════════════════════
+   table.css  —  AWS Console-style compact data tables
+   ════════════════════════════════════════════════════════════ */
+
+/* ── Table wrapper ── */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--aws-border);
+  border-radius: var(--radius-sm);
+  background: var(--aws-white);
+}
+
+/* ── Base table ── */
+.table-wrap table,
+.tab-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px !important;
+  color: var(--aws-text);
+  background: var(--aws-white);
+}
+
+/* ── Header ── */
+.table-wrap thead th,
+.tab-content thead th {
+  padding: 7px 12px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  border-right: 1px solid rgba(255,255,255,0.12) !important;
+  border-bottom: 2px solid rgba(0,0,0,0.15);
+  /* background comes from app.js inline style (account color) — preserved */
+}
+
+.table-wrap thead th:last-child,
+.tab-content thead th:last-child {
+  border-right: none !important;
+}
+
+/* ── Body cells ── */
+.table-wrap tbody td,
+.tab-content tbody td {
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  border-bottom: 1px solid var(--aws-border-light) !important;
+  vertical-align: middle;
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Row hover ── */
+.table-wrap tbody tr:hover td,
+.tab-content tbody tr:hover td {
+  background: #eaf4fb !important;
+}
+
+/* ── Alternating rows — subtler than before ── */
+.table-wrap tbody tr:nth-child(even) td,
+.tab-content tbody tr:nth-child(even) td {
+  background: #fafbfc;
+}
+
+.table-wrap tbody tr:nth-child(even):hover td,
+.tab-content tbody tr:nth-child(even):hover td {
+  background: #eaf4fb !important;
+}
+
+/* ── Edit row highlight ── */
+.edit-row td {
+  background: #fff8e6 !important;
+  border-bottom: 1px solid #f0c060 !important;
+}
+
+/* ── Edit inputs in table ── */
+.edit-input {
+  padding: 3px 6px !important;
+  border: 1px solid #b0bec5 !important;
+  border-radius: var(--radius-sm) !important;
+  font-size: 11px !important;
+  background: #fff !important;
+  color: var(--aws-text) !important;
+  width: 100% !important;
+  font-family: inherit !important;
+  transition: border-color 0.15s;
+}
+
+.edit-input:focus {
+  outline: none !important;
+  border-color: var(--aws-blue) !important;
+  box-shadow: 0 0 0 2px rgba(0,115,187,0.15);
+}
+
+/* ── Search bar (above tables) ── */
+.search-bar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin-bottom: 10px !important;
+  flex-wrap: wrap;
+  padding: 10px 0 4px;
+}
+
+.search-bar input {
+  padding: 6px 10px 6px 32px !important;
+  border: 1px solid var(--aws-border) !important;
+  border-radius: var(--radius-sm) !important;
+  font-size: 12px !important;
+  width: 260px !important;
+  background: var(--aws-white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23687078' stroke-width='2.5'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") no-repeat 9px center !important;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  color: var(--aws-text) !important;
+  font-family: inherit !important;
+}
+
+.search-bar input:focus {
+  outline: none !important;
+  border-color: var(--aws-blue) !important;
+  box-shadow: 0 0 0 2px rgba(0,115,187,0.15) !important;
+}
+
+.search-bar input::placeholder {
+  color: var(--aws-text-light) !important;
+  font-size: 11px !important;
+}
+
+/* ── Count & total labels in search bar ── */
+.search-bar span {
+  font-size: 12px !important;
+  color: var(--aws-text-muted) !important;
+}
+
+/* ── Bill table (inside bill-month-body) ── */
+.bill-month-body .table-wrap {
+  border: none;
+  border-radius: 0;
+}
+
+.bill-month-body table {
+  font-size: 12px !important;
+}
+
+.bill-month-body thead th {
+  padding: 7px 10px !important;
+  font-size: 10.5px !important;
+}
+
+.bill-month-body tbody td {
+  padding: 6px 10px !important;
+  font-size: 12px !important;
+}
+
+/* ── Deleted bin table ── */
+.tab-content .table-wrap tbody tr {
+  /* let app.js inline colors show through for deleted items */
+}

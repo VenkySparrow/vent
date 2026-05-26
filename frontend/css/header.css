@@ -1,0 +1,285 @@
+/* ════════════════════════════════════════════════════════════
+   header.css  —  AWS Console-style top navigation bar
+   ════════════════════════════════════════════════════════════ */
+
+/* ── AWS Topbar ── */
+.aws-topbar {
+  background: var(--aws-navy);
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 6px;
+  position: sticky;
+  top: 0;
+  z-index: 150;
+  border-bottom: 2px solid var(--aws-orange);
+  flex-shrink: 0;
+  width: 100%;
+}
+
+/* Search takes centre space, right cluster stays right */
+.aws-topbar .aws-search-wrap {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 620px;
+}
+
+/* Breadcrumb pushed to right cluster — hide it on topbar (redundant with page title) */
+.aws-topbar .aws-breadcrumb {
+  display: none;
+}
+
+/* ── Mobile hamburger ── */
+.mobile-menu-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.85);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  line-height: 1;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.mobile-menu-btn:hover {
+  background: rgba(255,255,255,0.1);
+}
+
+/* ── Global search ── */
+.aws-search-wrap {
+  display: flex;
+  align-items: center;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 6px;
+  padding: 0 14px;
+  height: 36px;
+  gap: 10px;
+  position: relative;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+/* Search results dropdown — fixed to body, positioned via JS */
+.search-results-drop {
+  display: none;
+  position: fixed;
+  background: #1e293b;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  z-index: 9999;
+  max-height: 380px;
+  overflow-y: auto;
+}
+.search-results-drop.open { display: block; }
+.search-result-group-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.35);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  padding: 10px 14px 4px;
+}
+.search-result-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  transition: background 0.1s;
+}
+.search-result-item:hover { background: rgba(255,255,255,0.07); }
+.search-result-item:last-child { border-bottom: none; }
+.sri-icon { font-size: 14px; flex-shrink: 0; }
+.sri-main { flex: 1; min-width: 0; }
+.sri-name { font-size: 12px; font-weight: 600; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sri-sub  { font-size: 10px; color: rgba(255,255,255,0.4); margin-top: 1px; }
+.sri-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; flex-shrink: 0; }
+.search-no-results { padding: 16px 14px; font-size: 12px; color: rgba(255,255,255,0.4); text-align: center; }
+
+.aws-search-wrap:focus-within {
+  background: rgba(255,255,255,0.13);
+  border-color: rgba(255,255,255,0.4);
+}
+
+.aws-search-icon {
+  color: rgba(255,255,255,0.55);
+  font-size: 12px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.aws-search-input {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  color: rgba(255,255,255,0.9) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  width: 100% !important;
+  font-family: inherit !important;
+  padding: 0 !important;
+}
+
+.aws-search-input::placeholder {
+  color: rgba(255,255,255,0.4) !important;
+}
+
+/* ── Topbar right cluster ── */
+.aws-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* ── Divider ── */
+.aws-topbar-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(255,255,255,0.18);
+  margin: 0 6px;
+  flex-shrink: 0;
+}
+
+/* ── Icon-style topbar buttons ── */
+.aws-tb-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.82);
+  font-size: 12px;
+  font-weight: 400;
+  padding: 5px 9px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  font-family: inherit;
+  line-height: 1;
+  transition: background 0.15s, color 0.15s;
+  height: 30px;
+}
+
+.aws-tb-btn:hover {
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+}
+
+.aws-tb-btn .tb-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.aws-tb-btn.orange-btn {
+  background: var(--aws-orange);
+  color: #fff;
+  font-weight: 700;
+  padding: 5px 12px;
+}
+
+.aws-tb-btn.orange-btn:hover {
+  background: var(--aws-orange-dark);
+}
+
+/* ── User avatar chip ── */
+.aws-user-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--aws-orange);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ── Page sub-header (below topbar, white strip) ── */
+.aws-page-header {
+  background: var(--aws-white);
+  border-bottom: 1px solid var(--aws-border);
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.aws-page-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--aws-text);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aws-page-meta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 11px;
+  color: var(--aws-text-muted);
+  flex-wrap: wrap;
+}
+
+.aws-page-meta .meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.aws-page-meta strong {
+  color: var(--aws-orange);
+  font-weight: 700;
+}
+
+/* ── Breadcrumb ── */
+.aws-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: rgba(255,255,255,0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.aws-breadcrumb strong {
+  color: rgba(255,255,255,0.85);
+}
+
+.aws-breadcrumb .sep {
+  color: rgba(255,255,255,0.3);
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .mobile-menu-btn { display: flex !important; }
+  .aws-search-wrap { max-width: 180px; }
+  .aws-breadcrumb  { display: none; }
+  .aws-tb-btn .tb-label { display: none; }
+}
+
+@media (max-width: 480px) {
+  .aws-search-wrap { display: none; }
+}
